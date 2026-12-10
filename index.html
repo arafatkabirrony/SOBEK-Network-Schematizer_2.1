@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOBEK Network Schematizer - Developed by Arafat Kabir</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="border-b border-slate-800 bg-slate-900 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 text-slate-950 font-extrabold flex items-center justify-center">
+        <i data-lucide="git-branch" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold text-white leading-tight">SOBEK Network Schematizer</h1>
+        <p class="text-[11px] text-slate-400">NTW6.6 / SOBEK 2.16 Khal Network Updater &bull; Developed by Arafat Kabir</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="loadSampleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors">
+        <i data-lucide="database" class="w-3.5 h-3.5 text-teal-400"></i>
+        <span>Load Sample BTM</span>
+      </button>
+      <button id="generateBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-colors">
+        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+        <span>Generate &amp; Preview Khal</span>
+      </button>
+      <button id="saveNtwBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Save Updated NTW</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 1. Files & Parameters -->
+  <section class="border-b border-slate-800 bg-slate-900/60 px-4 sm:px-6 py-3 space-y-3">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+        <div class="min-w-0">
+          <div class="text-[11px] text-slate-400 font-medium">1. Existing network.ntw (Optional)</div>
+          <div id="ntwFileName" class="text-xs text-slate-200 truncate font-mono">No file selected (sample background ready)</div>
+        </div>
+        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 shrink-0">
+          Browse NTW
+          <input id="ntwInput" type="file" accept=".ntw,.txt" class="hidden" />
+        </label>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+        <div class="min-w-0">
+          <div class="text-[11px] text-slate-400 font-medium">2. Khal Geometry (GeoJSON / CSV in BTM)</div>
+          <div id="khalFileName" class="text-xs text-slate-200 truncate font-mono">Using Sample BTM Khal Network</div>
+        </div>
+        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-teal-300 shrink-0">
+          Browse GeoJSON/CSV
+          <input id="khalInput" type="file" accept=".geojson,.json,.csv" class="hidden" />
+        </label>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 text-xs">
+      <label class="flex items-center gap-1.5 text-slate-300">
+        <span>Prefix:</span>
+        <input id="prefixInput" type="text" value="K41_" class="w-20 px-2 py-1 rounded bg-slate-950 border border-slate-700 font-mono text-white" />
+      </label>
+      <label class="flex items-center gap-1.5 text-slate-300">
+        <span>Snap (m):</span>
+        <input id="snapInput" type="number" step="0.5" min="0" value="1.5" class="w-16 px-2 py-1 rounded bg-slate-950 border border-slate-700 font-mono text-white" />
+      </label>
+      <label class="flex items-center gap-1.5 text-slate-300">
+        <span>Min Len (m):</span>
+        <input id="minLenInput" type="number" step="0.5" min="0" value="2.0" class="w-16 px-2 py-1 rounded bg-slate-950 border border-slate-700 font-mono text-white" />
+      </label>
+      <label class="flex items-center gap-1.5 text-slate-300">
+        <span>Start Branch:</span>
+        <input id="startBranchInput" type="number" min="1" value="500" class="w-20 px-2 py-1 rounded bg-slate-950 border border-slate-700 font-mono text-white" />
+      </label>
+
+      <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300">
+        <input id="boundaryCheck" type="checkbox" checked class="accent-teal-500" />
+        <span>Boundary Nodes</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300">
+        <input id="bgCheck" type="checkbox" checked class="accent-sky-500" />
+        <span>Show Existing NTW BG</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300">
+        <input id="replacePrefixCheck" type="checkbox" checked class="accent-amber-500" />
+        <span>Replace same Prefix</span>
+      </label>
+    </div>
+  </section>
+
+  <!-- Main Paned Workspace -->
+  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
+    <!-- Left: Visual Map -->
+    <div class="lg:col-span-7 relative flex flex-col bg-slate-950 border-b lg:border-b-0 lg:border-r border-slate-800 min-h-[420px]">
+      <div class="px-4 py-2 border-b border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+        <span class="font-semibold text-slate-200">2. Visual Map (Scroll to Zoom &bull; Drag to Pan &bull; Click Node)</span>
+        <button id="resetViewBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium">Reset Zoom</button>
+      </div>
+      <div class="flex-1 relative">
+        <canvas id="mapCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+      </div>
+      <div class="px-4 py-2 border-t border-slate-800 bg-slate-900/60 flex flex-wrap items-center gap-4 text-[11px] text-slate-400">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-500 inline-block"></span> Connection (12)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-yellow-400 inline-block"></span> Boundary (14)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> GridPoint (16)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span> Existing NTW BG</span>
+      </div>
+    </div>
+
+    <!-- Right: Khal Nodes Table & Log -->
+    <div class="lg:col-span-5 flex flex-col bg-slate-900/40 min-h-[420px]">
+      <div class="flex border-b border-slate-800 px-3 pt-2 gap-2">
+        <button type="button" id="tabNodesBtn" class="px-3 py-2 text-xs font-bold border-b-2 border-teal-400 text-teal-300">3. Khal Nodes Table</button>
+        <button type="button" id="tabLogBtn" class="px-3 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200">4. Log</button>
+      </div>
+
+      <!-- Nodes Tab -->
+      <div id="nodesPanel" class="flex-1 flex flex-col p-3 space-y-2.5 min-h-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="typeSelect" aria-label="Node type" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+            <option value="SBK_CHANNELCONNECTION">SBK_CHANNELCONNECTION</option>
+            <option value="SBK_BOUNDARY">SBK_BOUNDARY</option>
+            <option value="SBK_GRIDPOINT">SBK_GRIDPOINT</option>
+          </select>
+          <button id="changeTypeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-xs font-semibold text-white">Change Type</button>
+          <button id="deleteNodeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-xs font-semibold text-white">Delete</button>
+          <button id="syncNtwBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-teal-300">Sync NTW</button>
+        </div>
+
+        <div class="flex-1 overflow-auto border border-slate-800 rounded-xl bg-slate-950">
+          <table class="w-full text-left text-xs">
+            <thead class="sticky top-0 bg-slate-900 text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="px-2.5 py-2">Node_ID</th>
+                <th class="px-2.5 py-2">Node_Type</th>
+                <th class="px-2.5 py-2">X_BTM</th>
+                <th class="px-2.5 py-2">Y_BTM</th>
+                <th class="px-2.5 py-2">Conn</th>
+              </tr>
+            </thead>
+            <tbody id="nodesTbody" class="divide-y divide-slate-800/70 font-mono text-[11px]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Log Tab -->
+      <div id="logPanel" class="hidden flex-1 p-3">
+        <pre id="logBox" class="w-full h-full min-h-[320px] p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-teal-300 overflow-auto whitespace-pre-wrap"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const HEADER_LINE = '"NTW6.6","\\\\SOBEK216\\\\Pay_hyd.lit\\\\CMTWORK\\\\ntrpluv.ini","SOBEK-LITE-3B, edit network"\n';
+    const CODE_MAP = { SBK_CHANNELCONNECTION: 12, SBK_BOUNDARY: 14, SBK_GRIDPOINT: 16 };
+
+    const SAMPLE_KHAL = [
+      { coords: [[542100.0, 2480100.0], [542420.0, 2480240.0], [542760.0, 2480390.0]] },
+      { coords: [[542420.5, 2480240.2], [542510.0, 2480520.0]] },
+      { coords: [[542419.8, 2480239.7], [542290.0, 2479960.0]] },
+      { coords: [[542760.2, 2480390.1], [543080.0, 2480510.0]] },
+      { coords: [[542759.6, 2480389.8], [542890.0, 2480110.0]] }
+    ];
+
+    const SAMPLE_BG = [
+      [541900, 2479950], [542000, 2480020], [542100, 2480100], [542950, 2480650], [543200, 2480550]
+    ];
+
+    let khalFeatures = JSON.parse(JSON.stringify(SAMPLE_KHAL));
+    let bgPoints = [...SAMPLE_BG];
+    let existingNtwLines = [];
+    let nodeTableRows = [];
+    let khalReachItems = [];
+    let generatedLines = [];
+    let selectedNodeId = null;
+
+    let viewTransform = { scale: 1, offX: 0, offY: 0, minX: 0, minY: 0, maxX: 1, maxY: 1, userZoomed: false };
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+
+    function logMsg(msg) {
+      const box = document.getElementById('logBox');
+      box.textContent += msg + '\n';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function polyLength(coords) {
+      let s = 0;
+      for (let i = 1; i < coords.length; i++) {
+        s += Math.hypot(coords[i][0] - coords[i - 1][0], coords[i][1] - coords[i - 1][1]);
+      }
+      return s;
+    }
+
+    function processAndMerge() {
+      const prefix = document.getElementById('prefixInput').value.trim() || 'K_';
+      const snapTol = parseFloat(document.getElementById('snapInput').value) || 1.5;
+      const minLen = parseFloat(document.getElementById('minLenInput').value) || 2.0;
+      const branchStart = parseInt(document.getElementById('startBranchInput').value, 10) || 500;
+      const addBoundary = document.getElementById('boundaryCheck').checked;
+
+      logMsg('Processing Khal geometry...');
+
+      // Snap endpoints within snapTol
+      const snappedCoords = [];
+      function snapPt(pt) {
+        for (let i = 0; i < snappedCoords.length; i++) {
+          if (Math.hypot(snappedCoords[i][0] - pt[0], snappedCoords[i][1] - pt[1]) <= snapTol) {
+            return snappedCoords[i];
+          }
+        }
+        const p = [Math.round(pt[0] * 10) / 10, Math.round(pt[1] * 10) / 10];
+        snappedCoords.push(p);
+        return p;
+      }
+
+      const rawReaches = [];
+      const counts = {};
+
+      khalFeatures.forEach((feat) => {
+        const len = polyLength(feat.coords);
+        if (len < minLen || feat.coords.length < 2) return;
+        const p1 = snapPt(feat.coords[0]);
+        const p2 = snapPt(feat.coords[feat.coords.length - 1]);
+        const k1 = `${p1[0]},${p1[1]}`;
+        const k2 = `${p2[0]},${p2[1]}`;
+        if (k1 === k2) return;
+        const pts = feat.coords.map((c) => [...c]);
+        pts[0] = [...p1];
+        pts[pts.length - 1] = [...p2];
+        rawReaches.push({ pts, p1, p2, k1, k2, len });
+        counts[k1] = (counts[k1] || 0) + 1;
+        counts[k2] = (counts[k2] || 0) + 1;
+      });
+
+      const coordToNode = {};
+      nodeTableRows = [];
+      let cnI = 1, bnI = 1;
+
+      Object.entries(counts).forEach(([k, cnt]) => {
+        const [x, y] = k.split(',').map(Number);
+        if (cnt >= 3) {
+          const nid = `${prefix}CN_${String(cnI++).padStart(3, '0')}`;
+          coordToNode[k] = [nid, 'SBK_CHANNELCONNECTION', x, y, cnt];
+          nodeTableRows.push(coordToNode[k]);
+        } else if (cnt === 1 && addBoundary) {
+          const nid = `${prefix}BN_${String(bnI++).padStart(3, '0')}`;
+          coordToNode[k] = [nid, 'SBK_BOUNDARY', x, y, cnt];
+          nodeTableRows.push(coordToNode[k]);
+        }
+      });
+
+      khalReachItems = [];
+      let rI = 1;
+      rawReaches.forEach((r) => {
+        if (!coordToNode[r.k1]) {
+          const nid = `${prefix}N_${String(rI).padStart(3, '0')}_A`;
+          coordToNode[r.k1] = [nid, 'SBK_CHANNELCONNECTION', r.p1[0], r.p1[1], counts[r.k1]];
+          nodeTableRows.push(coordToNode[r.k1]);
+        }
+        if (!coordToNode[r.k2]) {
+          const nid = `${prefix}N_${String(rI).padStart(3, '0')}_B`;
+          coordToNode[r.k2] = [nid, 'SBK_CHANNELCONNECTION', r.p2[0], r.p2[1], counts[r.k2]];
+          nodeTableRows.push(coordToNode[r.k2]);
+        }
+        khalReachItems.push({
+          reach_id: `${prefix}R_${String(rI).padStart(3, '0')}`,
+          branch_id: branchStart + rI,
+          length: Math.round(r.len * 10000) / 10000,
+          k1: r.k1,
+          k2: r.k2,
+          pts: r.pts
+        });
+        rI++;
+      });
+
+      selectedNodeId = null;
+      viewTransform.userZoomed = false;
+      refreshTable();
+      rebuildNtwLines();
+      drawMap();
+      logMsg(`Nodes: ${nodeTableRows.length} | Reaches: ${khalReachItems.length}`);
+    }
+
+    function formatNtwRow(reachId, branchId, lenM, fromId, fromType, fx, fy, toId, toType, tx, ty) {
+      const c1 = CODE_MAP[fromType] || 12;
+      const c2 = CODE_MAP[toType] || 12;
+      return `"${reachId}","", ${branchId},1,"SBK_CHANNEL","",0,0,0,0,${lenM},0,0,0,"${fromId}","","",0,${c1},"${fromType}",,${fx},${fy},0,0,"SYS_DEFAULT",0,"${toId}","","",0,${c2},"${toType}",,${tx},${ty},0,${lenM},"SYS_DEFAULT",0\n`;
+    }
+
+    function rebuildNtwLines() {
+      const prefix = document.getElementById('prefixInput').value.trim() || 'K_';
+      const replacePrefix = document.getElementById('replacePrefixCheck').checked;
+      let kept = existingNtwLines.length
+        ? (replacePrefix ? existingNtwLines.filter((ln) => !ln.trimStart().startsWith(`"${prefix}`)) : [...existingNtwLines])
+        : [HEADER_LINE];
+      if (!kept[0] || !kept[0].startsWith('"NTW6.6"')) kept.unshift(HEADER_LINE);
+
+      const coordMap = {};
+      nodeTableRows.forEach(([nid, ntype, x, y]) => {
+        coordMap[`${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`] = { nid, ntype, x, y };
+      });
+
+      const newLines = [];
+      khalReachItems.forEach((r) => {
+        const n1 = coordMap[r.k1];
+        const n2 = coordMap[r.k2];
+        if (!n1 || !n2) return;
+        newLines.push(formatNtwRow(r.reach_id, r.branch_id, r.length, n1.nid, n1.ntype, n1.x, n1.y, n2.nid, n2.ntype, n2.x, n2.y));
+      });
+
+      generatedLines = kept.concat(newLines);
+      logMsg(`Synced ${newLines.length} Khal reach rows into NTW buffer.`);
+    }
+
+    function refreshTable() {
+      const tbody = document.getElementById('nodesTbody');
+      tbody.innerHTML = nodeTableRows.map(([nid, ntype, x, y, cnt]) => `
+        <tr data-nid="${nid}" class="node-row cursor-pointer ${selectedNodeId === nid ? 'bg-sky-950 text-white' : 'hover:bg-slate-900 text-slate-300'}">
+          <td class="px-2.5 py-1.5 font-semibold text-teal-300">${nid}</td>
+          <td class="px-2.5 py-1.5">${ntype.replace('SBK_', '')}</td>
+          <td class="px-2.5 py-1.5">${x.toFixed(1)}</td>
+          <td class="px-2.5 py-1.5">${y.toFixed(1)}</td>
+          <td class="px-2.5 py-1.5">${cnt}</td>
+        </tr>
+      `).join('');
+    }
+
+    function computeFit(w, h) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      khalReachItems.forEach((r) => r.pts.forEach(([x, y]) => {
+        if (x < minX) minX = x; if (y < minY) minY = y;
+        if (x > maxX) maxX = x; if (y > maxY) maxY = y;
+      }));
+      if (document.getElementById('bgCheck').checked) {
+        bgPoints.forEach(([x, y]) => {
+          if (x < minX) minX = x; if (y < minY) minY = y;
+          if (x > maxX) maxX = x; if (y > maxY) maxY = y;
+        });
+      }
+      if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 100; maxY = 100; }
+      const pad = 45;
+      const spanX = Math.max(1, maxX - minX);
+      const spanY = Math.max(1, maxY - minY);
+      const scale = Math.min((w - pad * 2) / spanX, (h - pad * 2) / spanY);
+      viewTransform.scale = scale;
+      viewTransform.offX = (w - spanX * scale) / 2 - minX * scale;
+      viewTransform.offY = (h + spanY * scale) / 2 + minY * scale;
+    }
+
+    function toScreen(x, y) {
+      return [x * viewTransform.scale + viewTransform.offX, viewTransform.offY - y * viewTransform.scale];
+    }
+
+    function drawMap() {
+      const canvas = document.getElementById('mapCanvas');
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = canvas.width = Math.max(300, Math.floor(rect.width));
+      const h = canvas.height = Math.max(320, Math.floor(rect.height));
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+
+      if (!viewTransform.userZoomed) computeFit(w, h);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(51,65,85,0.3)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for (let gy = 0; gy < h; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+      // Existing NTW BG
+      if (document.getElementById('bgCheck').checked) {
+        ctx.fillStyle = 'rgba(148,163,184,0.45)';
+        bgPoints.forEach(([x, y]) => {
+          const [sx, sy] = toScreen(x, y);
+          ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      // Khal reaches
+      khalReachItems.forEach((r) => {
+        ctx.beginPath();
+        r.pts.forEach(([x, y], i) => {
+          const [sx, sy] = toScreen(x, y);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      });
+
+      // Nodes
+      nodeTableRows.forEach(([nid, ntype, x, y]) => {
+        const [sx, sy] = toScreen(x, y);
+        const isSel = selectedNodeId === nid;
+        ctx.fillStyle = ntype === 'SBK_CHANNELCONNECTION' ? '#ec4899' : (ntype === 'SBK_BOUNDARY' ? '#facc15' : '#22c55e');
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+
+        if (ntype === 'SBK_BOUNDARY') {
+          ctx.fillRect(sx - 5, sy - 5, 10, 10);
+          ctx.strokeRect(sx - 5, sy - 5, 10, 10);
+        } else {
+          ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        if (isSel) {
+          ctx.beginPath(); ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.font = 'bold 11px monospace';
+          ctx.fillStyle = '#fecaca';
+          ctx.fillText(nid, sx + 12, sy - 8);
+        }
+      });
+    }
+
+    // Events
+    document.getElementById('generateBtn').addEventListener('click', processAndMerge);
+    document.getElementById('syncNtwBtn').addEventListener('click', rebuildNtwLines);
+    document.getElementById('bgCheck').addEventListener('change', drawMap);
+    document.getElementById('boundaryCheck').addEventListener('change', processAndMerge);
+
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      khalFeatures = JSON.parse(JSON.stringify(SAMPLE_KHAL));
+      bgPoints = [...SAMPLE_BG];
+      document.getElementById('khalFileName').textContent = 'Using Sample BTM Khal Network';
+      processAndMerge();
+    });
+
+    document.getElementById('resetViewBtn').addEventListener('click', () => {
+      viewTransform.userZoomed = false;
+      drawMap();
+    });
+
+    document.getElementById('changeTypeBtn').addEventListener('click', () => {
+      if (!selectedNodeId) return;
+      const nt = document.getElementById('typeSelect').value;
+      nodeTableRows.forEach((r) => { if (r[0] === selectedNodeId) r[1] = nt; });
+      refreshTable(); rebuildNtwLines(); drawMap();
+      logMsg(`Updated ${selectedNodeId} -> ${nt}`);
+    });
+
+    document.getElementById('deleteNodeBtn').addEventListener('click', () => {
+      if (!selectedNodeId) return;
+      nodeTableRows = nodeTableRows.filter((r) => r[0] !== selectedNodeId);
+      logMsg(`Deleted ${selectedNodeId}`);
+      selectedNodeId = null;
+      refreshTable(); rebuildNtwLines(); drawMap();
+    });
+
+    document.getElementById('nodesTbody').addEventListener('click', (e) => {
+      const tr = e.target.closest('.node-row');
+      if (!tr) return;
+      selectedNodeId = tr.dataset.nid;
+      const row = nodeTableRows.find((r) => r[0] === selectedNodeId);
+      if (row) document.getElementById('typeSelect').value = row[1];
+      refreshTable(); drawMap();
+    });
+
+    document.getElementById('saveNtwBtn').addEventListener('click', () => {
+      if (!generatedLines.length) processAndMerge();
+      const blob = new Blob([generatedLines.join('')], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'network_khal_updated.ntw';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      logMsg('Downloaded network_khal_updated.ntw');
+    });
+
+    document.getElementById('tabNodesBtn').addEventListener('click', () => {
+      document.getElementById('nodesPanel').classList.remove('hidden');
+      document.getElementById('logPanel').classList.add('hidden');
+      document.getElementById('tabNodesBtn').className = 'px-3 py-2 text-xs font-bold border-b-2 border-teal-400 text-teal-300';
+      document.getElementById('tabLogBtn').className = 'px-3 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200';
+    });
+
+    document.getElementById('tabLogBtn').addEventListener('click', () => {
+      document.getElementById('logPanel').classList.remove('hidden');
+      document.getElementById('nodesPanel').classList.add('hidden');
+      document.getElementById('tabLogBtn').className = 'px-3 py-2 text-xs font-bold border-b-2 border-teal-400 text-teal-300';
+      document.getElementById('tabNodesBtn').className = 'px-3 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200';
+    });
+
+    // Map zoom, pan, click-pick
+    const mapCanvas = document.getElementById('mapCanvas');
+    mapCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = mapCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      viewTransform.userZoomed = true;
+      viewTransform.offX = mx - (mx - viewTransform.offX) * factor;
+      viewTransform.offY = my - (my - viewTransform.offY) * factor;
+      viewTransform.scale *= factor;
+      drawMap();
+    }, { passive: false });
+
+    mapCanvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      dragStart = { x: e.clientX, y: e.clientY, moved: false };
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      if (Math.hypot(dx, dy) > 3) dragStart.moved = true;
+      viewTransform.userZoomed = true;
+      viewTransform.offX += dx;
+      viewTransform.offY += dy;
+      dragStart.x = e.clientX;
+      dragStart.y = e.clientY;
+      drawMap();
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      if (!dragStart.moved) {
+        const rect = mapCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        for (const [nid, ntype, x, y] of nodeTableRows) {
+          const [sx, sy] = toScreen(x, y);
+          if (Math.hypot(sx - mx, sy - my) <= 10) {
+            selectedNodeId = nid;
+            document.getElementById('typeSelect').value = ntype;
+            refreshTable(); drawMap();
+            logMsg(`Picked: ${nid} (${ntype}) at (${x}, ${y})`);
+            break;
+          }
+        }
+      }
+    });
+
+    // File uploads
+    document.getElementById('ntwInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      document.getElementById('ntwFileName').textContent = f.name;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        existingNtwLines = ev.target.result.split(/\r?\n/).map((l) => l + '\n');
+        bgPoints = [];
+        existingNtwLines.forEach((ln, idx) => {
+          if (idx === 0) return;
+          const parts = ln.split(',');
+          for (let i = 0; i < parts.length - 1; i++) {
+            const x = parseFloat(parts[i]), y = parseFloat(parts[i + 1]);
+            if (x > 200000 && x < 900000 && y > 200000 && y < 1000000) bgPoints.push([x, y]);
+          }
+        });
+        logMsg(`Loaded ${bgPoints.length} background NTW points from ${f.name}`);
+        drawMap();
+      };
+      r.readAsText(f);
+    });
+
+    document.getElementById('khalInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      document.getElementById('khalFileName').textContent = f.name;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        try {
+          if (f.name.toLowerCase().endsWith('.csv')) {
+            const rows = ev.target.result.trim().split(/\r?\n/).slice(1);
+            const grp = {};
+            rows.forEach((row) => {
+              const p = row.split(',');
+              if (p.length >= 3) {
+                const k = p[0].trim(), x = parseFloat(p[1]), y = parseFloat(p[2]);
+                if (!isNaN(x) && !isNaN(y)) { (grp[k] = grp[k] || []).push([x, y]); }
+              }
+            });
+            khalFeatures = Object.values(grp).map((coords) => ({ coords })).filter((x) => x.coords.length >= 2);
+          } else {
+            const gj = JSON.parse(ev.target.result);
+            khalFeatures = (gj.features || [])
+              .filter((ft) => ft.geometry && ft.geometry.type === 'LineString')
+              .map((ft) => ({ coords: ft.geometry.coordinates }));
+          }
+          processAndMerge();
+        } catch (err) {
+          logMsg('Error reading Khal file: ' + err.message);
+        }
+      };
+      r.readAsText(f);
+    });
+
+    window.addEventListener('resize', drawMap);
+    document.addEventListener('DOMContentLoaded', () => {
+      processAndMerge();
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
